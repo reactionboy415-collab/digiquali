@@ -28,6 +28,33 @@
  * Global     : $conf, $db, $langs, $user
  * Parameters : $action
  */
+
+if (!function_exists('getDigiqualiMediaUploadDir')) {
+    /**
+     * Return the storage directory for the media block according to the module and the subdirectory.
+     *
+     * @param   string  $moduleName     Module name (e.g. 'digiquali')
+     * @param   string  $subDir         Subdirectory (e.g. 'controldet/REF-123')
+     * @return  string                  Full path to the upload directory
+     */
+    function getDigiqualiMediaUploadDir($moduleName, $subDir = '')
+    {
+        global $conf;
+
+        $moduleNameLower = dol_strtolower($moduleName);
+        $dirOutput       = !empty($conf->$moduleNameLower->dir_output)
+            ? $conf->$moduleNameLower->dir_output
+            : (isset($conf->ecm->dir_output) ? $conf->ecm->dir_output . '/' . $moduleNameLower : '');
+
+        $path = rtrim($dirOutput, '/');
+        if (!empty($subDir)) {
+            $path .= '/' . ltrim($subDir, '/');
+        }
+
+        return $path;
+    }
+}
+
 // Photos sent or taken from the media library, and voice messages recorded or removed: the actions of Saturne shared
 // by every media block, so a photo gets the same thumbs, the same checks and joins the media library of DigiQuali as
 // everywhere else, and a voice message is stored under its real format
@@ -93,7 +120,7 @@ if ($action == 'uploadFile' && !empty($conf->global->MAIN_UPLOAD_DOC)) {
                 $langs->load('errors');
                 setEventMessages($langs->trans('ErrorFilenameExtensionNotAllowed', $invalidName), null, 'errors');
             } else {
-                $uploadDir = $conf->digiquali->dir_output . '/controldet/' . dol_sanitizeFileName($answerLine->ref);
+                $uploadDir = getDigiqualiMediaUploadDir('digiquali', 'controldet/' . dol_sanitizeFileName($answerLine->ref));
                 if (!dol_is_dir($uploadDir)) {
                     dol_mkdir($uploadDir);
                 }
@@ -113,11 +140,7 @@ if ($action == 'deleteFile' || $action == 'deletePhoto') {
     $fileName         = dol_sanitizeFileName(GETPOST('filename', 'alpha'));
 
     if (!empty($uploadModuleName) && !empty($fileName) && !empty($uploadSubDir) && strpos($uploadSubDir, '..') === false) {
-        $uploadModuleNameLowerCase = dol_strtolower($uploadModuleName);
-        $uploadDir                 = !empty($conf->$uploadModuleNameLowerCase->dir_output)
-            ? $conf->$uploadModuleNameLowerCase->dir_output
-            : $conf->ecm->dir_output . '/' . $uploadModuleNameLowerCase;
-        $uploadDir                .= '/' . $uploadSubDir;
+        $uploadDir = getDigiqualiMediaUploadDir($uploadModuleName, $uploadSubDir);
 
         $filePath = $uploadDir . '/' . $fileName;
         if (dol_is_file($filePath)) {
